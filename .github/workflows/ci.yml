@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uvx ruff check .
+      - run: uvx ruff format --check .
+
+  test:
+    name: test (pipecat ${{ matrix.pipecat }}, python ${{ matrix.python }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.12"]
+        pipecat: ["1.12.0", "1.17.0", "1.18.0"]
+        include:
+          - { os: ubuntu-latest, python: "3.11", pipecat: "1.18.0" }
+          - { os: ubuntu-latest, python: "3.14", pipecat: "1.18.0" }
+          - { os: windows-latest, python: "3.13", pipecat: "1.18.0" }
+          - { os: macos-latest, python: "3.13", pipecat: "1.18.0" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: |
+          uv venv
+          uv pip install -e . --group dev "pipecat-ai==${{ matrix.pipecat }}"
+      - name: Versions
+        run: uv pip list | grep -iE "pipecat-ai|normalizer-tr|sentencex"
+        shell: bash
+      - name: Test
+        run: uv run --no-sync pytest -v
+      - name: Offline example
+        run: uv run --no-sync python examples/offline-demo.py
+        env:
+          PYTHONUTF8: "1"

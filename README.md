@@ -1,2 +1,217 @@
 # pipecat-normalizer-tr
-Turkish text normalization for Pipecat TTS pipelines, powered by normalizer-tr
+
+Turkish text normalization for [Pipecat](https://github.com/pipecat-ai/pipecat) TTS pipelines, powered by [normalizer-tr](https://github.com/erdemtuna/normalizer-tr).
+
+An LLM writes `Bakiye 2.500 TL.`; a Turkish voice should say *"Bakiye iki bin beş yüz Türk lirası."* This package adds a Pipecat text transform that spells out numbers, amounts, dates, times, percentages, units, phone numbers and symbols in Turkish before the text reaches the TTS service, plus a sentence aggregator that keeps Turkish ordinals (`3. taksit`) in one piece while the reply streams.
+
+> **Status:** early (0.1.0), community-maintained, not affiliated with Daily or the Pipecat team. The author also maintains normalizer-tr.
+
+## Why
+
+Pipecat's built-in `VoiceFormatter` transforms are English-only ([pipecat-ai/pipecat#7265](https://github.com/pipecat-ai/pipecat/issues/7265)). On Turkish text they produce English words and, worse, different values, because a period groups thousands in Turkish:
+
+| Input | `VoiceFormatter(expand_numbers=True)` | `TurkishTextNormalizer()` |
+|---|---|---|
+| `Bakiye 2.500 TL.` | `Bakiye two point five zero zero T L.` | `Bakiye iki bin beş yüz Türk lirası.` |
+| `5 km yürüyün.` | `five kilometers yürüyün.` | `beş kilometre yürüyün.` |
+| `Toplam 1.250,75 TL, %18 KDV dahil.` | `Toplam one point two five zero,seventy-five T L, %eighteen K D V dahil.` | `Toplam bin iki yüz elli Türk lirası yetmiş beş kuruş, yüzde on sekiz katma değer vergisi dahil.` |
+| `Son ödeme tarihi 05.03.2026, saat 14:30.` | `Son ödeme tarihi five point zero three.two thousand and twenty-six, saat fourteen:thirty.` | `Son ödeme tarihi beş Mart iki bin yirmi altı, saat on dört otuz.` |
+
+(Output of [`examples/offline-demo.py`](examples/offline-demo.py) with Pipecat 1.17.0 and normalizer-tr 0.8.2.)
+
+## Installation
+
+```bash
+uv add pipecat-normalizer-tr
+```
+
+Until the package is on PyPI, install it from GitHub:
+
+```bash
+uv add "pipecat-normalizer-tr @ git+https://github.com/erdemtuna/pipecat-normalizer-tr"
+```
+
+It depends on `pipecat-ai>=1.12.0,<2` and `normalizer-tr>=0.8.2,<0.9` (prebuilt wheels for Python 3.11–3.14 on Linux x86_64, macOS and Windows). No API keys or network access are needed: normalization runs locally in normalizer-tr's Rust core, typically in well under a millisecond per sentence.
+
+## Usage
+
+Register `TurkishTextNormalizer` as a text transform on your TTS service:
+
+```python
+from pipecat.services.cartesia.tts import CartesiaTTSService
+from pipecat.transcriptions.language import Language
+from pipecat.utils.text.transforms import strip_markdown
+
+from pipecat_normalizer_tr import TurkishTextNormalizer
+
+tts = CartesiaTTSService(
+    api_key=os.environ["CARTESIA_API_KEY"],
+    settings=CartesiaTTSService.Settings(voice=VOICE_ID, language=Language.TR),
+    text_transforms=[
+        ("*", strip_markdown),  # optional, but before the normalizer
+        ("*", TurkishTextNormalizer()),
+    ],
+)
+```
+
+That is all most pipelines need. For streamed replies with ordinals, add an `LLMTextProcessor` with `TurkishSentenceAggregator` between the LLM and the TTS (see [Streaming](#streaming-and-sentence-boundaries)):
+
+```python
+from pipecat.processors.aggregators.llm_text_processor import LLMTextProcessor
+
+from pipecat_normalizer_tr import TurkishSentenceAggregator, TurkishTextNormalizer
+
+llm_text_processor = LLMTextProcessor(text_aggregator=TurkishSentenceAggregator())
+tts = CartesiaTTSService(
+    ...,
+    text_transforms=[("*", TurkishTextNormalizer(hint_ordinals=True))],
+)
+
+pipeline = Pipeline(
+    [
+        transport.input(),
+        stt,
+        user_aggregator,
+        llm,
+        llm_text_processor,
+        tts,
+        transport.output(),
+        assistant_aggregator,
+    ]
+)
+```
+
+The transform registered on the TTS changes only what the voice says. The conversation context, transcripts and RTVI `bot-output` keep the text as the LLM wrote it (`2.500 TL`), which Pipecat guarantees for TTS text transforms. Register the transform on `LLMTextProcessor` instead only if you want the spelled-out text everywhere.
+
+## Ambiguity policy
+
+normalizer-tr does not guess. When a written form has more than one reasonable reading and the sentence gives no cue, it either leaves it alone or uses a documented preference, and it reports what it did. `TurkishTextNormalizer` exposes that choice:
+
+| `policy` | Unresolved expression | Reported as |
+|---|---|---|
+| `"preserve"` (default) | Left as written; the TTS engine reads it its own way. | `report.issues` |
+| `"fallback"` | Read with normalizer-tr's preferred interpretation. | `report.fallbacks` |
+
+| Input | `"preserve"` | `"fallback"` |
+|---|---|---|
+| `Son ödeme 05.03.2026.` | `Son ödeme 05.03.2026.` | `Son ödeme beş Mart iki bin yirmi altı.` |
+| `Lütfen 3. taksiti ödeyin.` | `Lütfen 3. taksiti ödeyin.` | `Lütfen üç. taksiti ödeyin.` |
+
+Unambiguous expressions (`2.500 TL`, `%50`, `5 km`, `14:30`, `05.03.2026` after *tarihi*) are normalized the same way under both policies. In an independent benchmark ([tr-tts-norm-bench](https://github.com/dorukdumlu/tr-tts-norm-bench)) normalizer-tr scored 59/67 with `fallback` and 38/67 with the default; its weak spots are ordinals and identity numbers. `preserve` is the safe default when your TTS engine reads digits reasonably on its own; `fallback` is better for engines that read raw digits poorly. The policy can be changed at runtime with `normalizer.policy = "fallback"`.
+
+`reject`, normalizer-tr's third policy, is not offered: Pipecat drops a turn's audio when a text transform raises, and a silent bot is worse than a digit read by the TTS.
+
+### Ordinals: `hint_ordinals`
+
+Turkish writes an ordinal as a number and a period: `3. taksit` is *üçüncü taksit*. normalizer-tr does not assume this by itself, so without help `3.` is preserved, or read as the cardinal *üç* by `fallback`. With `hint_ordinals=True` the transform tells normalizer-tr that a number of up to four digits followed by a period and a lowercase word is an ordinal:
+
+```python
+TurkishTextNormalizer(hint_ordinals=True)
+# "Lütfen 3. taksiti ödeyin." -> "Lütfen üçüncü taksiti ödeyin."
+# "1. sınıf ve 21. yüzyıl."   -> "birinci sınıf ve yirmi birinci yüzyıl."
+```
+
+Dates, grouped numbers and ranges (`05.03.2026.`, `2.500.`, `1-3.`) and a number followed by a capitalized word (`Sıra 2. Peki?`) are not hinted. It is off by default because it is an assumption made outside normalizer-tr; every hint used is listed in `report.hints`. A hint normalizer-tr rejects is dropped without affecting the rest of the sentence.
+
+### Diagnostics
+
+Every normalization produces a `NormalizationReport`. Pass `on_report` (sync or async) to log, count or alert on what was left unresolved or assumed:
+
+```python
+from pipecat_normalizer_tr import NormalizationReport, TurkishTextNormalizer
+
+
+async def on_report(report: NormalizationReport):
+    if report.issues:  # preserved as written
+        logger.info(f"Unresolved: {report.describe()}")
+    if report.fallbacks:  # read with an assumption
+        metrics.increment("tts.normalizer.fallback", len(report.fallbacks))
+
+
+normalizer = TurkishTextNormalizer(policy="preserve", on_report=on_report)
+```
+
+`report.describe()` gives one line per diagnostic, e.g. `ambiguous '05.03.2026': expression requires an explicit supported cue or hint`. Byte offsets in `issues`, `fallbacks` and `hints` refer to the UTF-8 input; `report.span_text(start, end)` returns the text they point to. The report also has `input_text`, `output_text`, `text_type`, `policy`, `complete`, `error` and `elapsed_ms`.
+
+With `log_diagnostics=True` (the default) issues and fallbacks are also logged at DEBUG level and errors at WARNING level through loguru, like Pipecat's own logs. `normalizer.normalize(text)` returns a report directly, without logging or callbacks, which is handy in tests.
+
+### Failure behavior
+
+The transform never silences a turn. If normalizer-tr rejects the input (control characters, input over its 32 KiB limit, a `deadline_ms` overrun), the text goes to the TTS unchanged and the error is logged and reported in `report.error`. Whitespace-only text is passed through.
+
+### Options
+
+| Parameter | Default | Description |
+|---|---|---|
+| `policy` | `"preserve"` | `"preserve"` or `"fallback"`, see above. Settable at runtime. |
+| `hint_ordinals` | `False` | Read `3. taksit` as *üçüncü taksit*. |
+| `on_report` | `None` | Sync or async callable receiving each `NormalizationReport`. |
+| `log_diagnostics` | `True` | Log diagnostics with loguru. |
+| `deadline_ms` | `None` | Time limit per normalization (1–60000 ms). |
+| `normalize_tokens` | `False` | Also normalize `"token"` text (see below). |
+| `enabled` | `True` | Turn the transform off and on at runtime, e.g. when the bot switches language. |
+| `normalizer` | new instance | A shared `normalizer_tr.Normalizer`. |
+
+## Streaming and sentence boundaries
+
+Pipecat calls a TTS text transform once per **aggregation**, not once per reply. What an aggregation is depends on the TTS service's `text_aggregation_mode`:
+
+- **`TextAggregationMode.SENTENCE`** (the default). The TTS buffers LLM tokens and cuts them into sentences with [sentencex](https://github.com/santhoshtr/sentencex), using the rules for the service's `Settings.language`. Numbers, amounts, dates and times are not cut: `2.500`, `1.250,75`, `05.03.2026`, `14.30` and `12,5` stay in their sentence however the tokens arrive (tested with 1–7 character tokens). The transform sees each whole sentence.
+- **`TextAggregationMode.TOKEN`**. The transform sees single tokens, so `2.500` may arrive as `2`, `.` and `500`. Normalizing those separately would be wrong, so `TurkishTextNormalizer` passes token text through unchanged and logs one warning. Set `normalize_tokens=True` to override, or put an `LLMTextProcessor` in front of the TTS: the TTS then speaks the processor's sentences as they are, in either mode.
+
+**Ordinals** are the exception. In Pipecat 1.12–1.17 the sentence splitter ends a sentence at `3.` in `Lütfen 3. taksiti ödeyin.`, so the TTS receives `Lütfen 3.` and `taksiti ödeyin.` separately: the voice pauses mid-phrase and no transform can read the ordinal. Pipecat 1.18.0 fixed this for services whose language is Turkish. `TurkishSentenceAggregator` gives the same result on every supported version and regardless of the TTS language: when a sentence ends in a number and a period and the next text starts with a lowercase letter, it joins the two. Anything else is split exactly as Pipecat splits it, with no added delay. Use it with `LLMTextProcessor` as shown above.
+
+## Combining with other transforms
+
+- Put `strip_markdown` **before** the normalizer, otherwise `fallback` reads `**` as *yıldız yıldız*.
+- Do **not** combine with `VoiceFormatter`'s expansions: its currency, number, percentage, unit, date, acronym and e-mail steps write English, and its phone step spaces out digits before the normalizer can read them as a phone number. Use `strip_markdown` on its own, or a `VoiceFormatter` with `expand_currency`, `expand_numbers`, `expand_percentages`, `expand_units`, `normalize_dates`, `normalize_acronyms`, `email_to_speech` and `expand_phone_numbers` all set to `False`.
+- Pronunciation transforms (e.g. `pronunciation_transform_ipa()`) go **last**, as Pipecat recommends.
+- normalizer-tr treats SSML or other markup as text. Do not put markup-inserting transforms before it.
+
+## When not to use it
+
+Do not normalize twice. Some TTS engines normalize Turkish text themselves, and feeding them already-normalized text gains nothing and can change readings the engine would otherwise get from context:
+
+- **EMA Lightning** runs normalizer-tr (`fallback` policy) internally. Use this package with EMA only if you need different settings (e.g. `preserve` or `hint_ordinals`), and then turn the engine's normalization off if it allows it.
+- **Engines with their own text normalization** (for example Azure Speech, which normalizes text and SSML on the service side). Compare a few of your typical sentences with and without the transform before keeping both.
+- **Multilingual bots**: the transform assumes Turkish. Toggle `normalizer.enabled` when the conversation changes language, or register it only on a Turkish TTS service.
+
+## Examples
+
+- [`examples/offline-demo.py`](examples/offline-demo.py): no API keys or audio. Compares `VoiceFormatter` with both policies and streams a reply token by token through `LLMTextProcessor` and a TTS service that prints what it would synthesize.
+
+  ```bash
+  uv run examples/offline-demo.py
+  ```
+
+- [`examples/voice-agent-turkish.py`](examples/voice-agent-turkish.py): a Turkish voice agent (Deepgram STT, OpenAI LLM, Cartesia TTS) over Pipecat's SmallWebRTC transport.
+
+  ```bash
+  uv sync --group examples
+  cp examples/env.example .env    # fill in DEEPGRAM_API_KEY, OPENAI_API_KEY, CARTESIA_API_KEY
+  uv run examples/voice-agent-turkish.py
+  ```
+
+  Open http://localhost:7860/client, allow the microphone and ask about your balance. Unresolved expressions are logged by the `on_report` callback.
+
+## Compatibility
+
+| | Versions |
+|---|---|
+| Pipecat | **Tested with Pipecat v1.18.0**, v1.17.0 and v1.12.0 (CI runs the test suite against each). Requires `>=1.12.0`, the first release where TTS sentence splitting follows `Settings.language`. |
+| normalizer-tr | 0.8.2 (`>=0.8.2,<0.9`) |
+| Python | 3.11–3.14 |
+
+## Development
+
+```bash
+uv sync --group dev
+uv run pytest
+uv run ruff check . && uv run ruff format --check .
+```
+
+The tests run the transform and aggregator on their own and inside real Pipecat pipelines (`LLMTextProcessor` → TTS service), including the example from pipecat-ai/pipecat#7265.
+
+## License
+
+Apache-2.0, like normalizer-tr. Pipecat is BSD-2-Clause.

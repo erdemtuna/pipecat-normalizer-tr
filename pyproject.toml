@@ -1,0 +1,74 @@
+[project]
+name = "pipecat-normalizer-tr"
+version = "0.1.0"
+description = "Turkish text normalization for Pipecat TTS pipelines, powered by normalizer-tr"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Erdem Tuna" }]
+requires-python = ">=3.11, <3.15"
+keywords = ["pipecat", "tts", "text-normalization", "turkish", "voice-agent", "normalizer-tr"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Natural Language :: Turkish",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Multimedia :: Sound/Audio :: Speech",
+    "Topic :: Text Processing :: Linguistic",
+    "Typing :: Typed",
+]
+dependencies = [
+    "pipecat-ai>=1.12.0,<2",
+    "normalizer-tr>=0.8.2,<0.9",
+]
+
+[project.urls]
+Homepage = "https://github.com/erdemtuna/pipecat-normalizer-tr"
+Issues = "https://github.com/erdemtuna/pipecat-normalizer-tr/issues"
+Changelog = "https://github.com/erdemtuna/pipecat-normalizer-tr/blob/main/CHANGELOG.md"
+"normalizer-tr" = "https://github.com/erdemtuna/normalizer-tr"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.6",
+]
+examples = [
+    "pipecat-ai[cartesia,deepgram,openai,runner,silero,webrtc]",
+    "python-dotenv",
+]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pipecat_normalizer_tr"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "examples", "README.md", "CHANGELOG.md", "LICENSE"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "D"]
+ignore = ["D105", "D107"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D"]
+"examples/**" = ["D"]
