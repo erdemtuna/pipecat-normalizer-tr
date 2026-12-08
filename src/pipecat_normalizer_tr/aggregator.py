@@ -50,6 +50,12 @@ class TurkishSentenceAggregator(SimpleTextAggregator):
 
     In token mode (``aggregation_type="token"``) text is passed through, as in
     the parent class.
+
+    This decides only where a sentence ends, never how anything is read: the
+    text is not changed, and whether ``"3."`` is an ordinal is left to the
+    normalizer or the TTS. The rule itself is a heuristic (a number or Roman
+    numeral, a period, then a lowercase letter); its only effect when it is
+    wrong is that two sentences are sent to the TTS together.
     """
 
     def __init__(self, *, language: str | None = "tr", **kwargs):

@@ -3,6 +3,7 @@
 from collections.abc import AsyncGenerator
 
 import pytest
+from normalizer_tr import Normalizer
 from pipecat.frames.frames import (
     AggregatedTextFrame,
     Frame,
@@ -103,7 +104,7 @@ async def test_streamed_reply_is_normalized_per_sentence():
 
 
 async def test_llm_text_processor_with_turkish_aggregator_keeps_ordinals():
-    tts = RecordingTTSService(text_transforms=[("*", TurkishTextNormalizer(hint_ordinals=True))])
+    tts = RecordingTTSService(text_transforms=[("*", TurkishTextNormalizer())])
     pipeline = Pipeline([LLMTextProcessor(text_aggregator=TurkishSentenceAggregator()), tts])
 
     await run_test(
@@ -111,8 +112,10 @@ async def test_llm_text_processor_with_turkish_aggregator_keeps_ordinals():
         frames_to_send=llm_response("Lütfen 3. maddeyi okuyun. Bakiye 2.500 TL.", token_size=1),
     )
 
+    # The ordinal reaches normalizer-tr in one sentence; how it is read is up to it.
+    normalizer = Normalizer()
     assert tts.requests == [
-        "Lütfen üçüncü maddeyi okuyun.",
+        normalizer.normalize("Lütfen 3. maddeyi okuyun.").normalized_text,
         "Bakiye iki bin beş yüz Türk lirası.",
     ]
 

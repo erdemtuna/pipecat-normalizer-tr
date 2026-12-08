@@ -12,10 +12,10 @@ All notable changes to this project are documented here. The format follows
 
 - `TurkishTextNormalizer`, a Pipecat text transform that normalizes Turkish text
   with normalizer-tr before it reaches the TTS service. Supports the `preserve`
-  (default) and `fallback` ambiguity policies, switchable at runtime.
-- `hint_ordinals` option that reads `3. taksit` as *üçüncü taksit* by passing
-  ordinal hints to normalizer-tr.
-- `NormalizationReport` with issues, fallbacks, hints and errors, delivered to an
+  (default) and `fallback` ambiguity policies, switchable at runtime. It passes
+  normalizer-tr's output and diagnostics through unchanged and adds no readings
+  of its own.
+- `NormalizationReport` with issues, fallbacks and errors, delivered to an
   optional sync or async `on_report` callback and logged with loguru.
 - Token text (`TextAggregationMode.TOKEN`) is passed through unchanged unless
   `normalize_tokens=True`; normalizer-tr errors send the text unchanged instead

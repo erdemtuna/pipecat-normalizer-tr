@@ -22,14 +22,13 @@ Normalization is done by `normalizer-tr <https://github.com/erdemtuna/normalizer
 from __future__ import annotations
 
 import inspect
-import re
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Literal
 
 from loguru import logger
-from normalizer_tr import FallbackDiagnostic, Hint, Issue, NormalizationError, Normalizer
+from normalizer_tr import FallbackDiagnostic, Issue, NormalizationError, Normalizer
 
 AmbiguityPolicy = Literal["preserve", "fallback"]
 """How :class:`TurkishTextNormalizer` treats expressions it cannot resolve with certainty.
@@ -43,11 +42,6 @@ _POLICIES: tuple[str, ...] = ("preserve", "fallback")
 
 ReportCallback = Callable[["NormalizationReport"], Awaitable[None] | None]
 """A sync or async callable that receives every :class:`NormalizationReport`."""
-
-# Turkish writes an ordinal as a number and a period ("3. taksit"). Match one
-# followed by a lowercase word, but not the end of a grouped number or date
-# ("2.500.", "05.03.2026.") or a range ("1-3.").
-_ORDINAL = re.compile(r"(?<![\w.,/\-–])\d{1,4}\.(?=[ \t]+[a-zçğıöşüâîû])")
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,14 +58,13 @@ class NormalizationReport:
         text_type: The Pipecat text type the text was aggregated as (for example
             ``"sentence"``).
         policy: The ambiguity policy used.
-        complete: Whether normalizer-tr resolved every expression. Always ``True``
-            with the ``"fallback"`` policy unless an error occurred.
+        complete: Whether normalizer-tr reported every expression as resolved
+            (its ``complete`` flag). ``False`` when an error occurred.
         issues: Expressions left as written (``"preserve"`` policy), or the issues
             attached to an error.
         fallbacks: Assumptions made by the ``"fallback"`` policy.
         error: The normalizer-tr error, if normalization failed. The transform then
             returns the input unchanged.
-        hints: The hints passed to normalizer-tr (see ``hint_ordinals``).
         elapsed_ms: Time spent in normalizer-tr, in milliseconds.
     """
 
@@ -83,7 +76,6 @@ class NormalizationReport:
     issues: tuple[Issue, ...] = ()
     fallbacks: tuple[FallbackDiagnostic, ...] = ()
     error: NormalizationError | None = None
-    hints: tuple[Hint, ...] = ()
     elapsed_ms: float = 0.0
 
     @property
@@ -158,7 +150,6 @@ class TurkishTextNormalizer:
         self,
         *,
         policy: AmbiguityPolicy = "preserve",
-        hint_ordinals: bool = False,
         on_report: ReportCallback | None = None,
         log_diagnostics: bool = True,
         deadline_ms: int | None = None,
@@ -172,14 +163,9 @@ class TurkishTextNormalizer:
             policy: How to treat expressions normalizer-tr cannot resolve with
                 certainty. ``"preserve"`` (default) leaves them as written, for
                 the TTS to read; ``"fallback"`` reads them with normalizer-tr's
-                preferred interpretation. See :data:`AmbiguityPolicy`.
-            hint_ordinals: Tell normalizer-tr that a number followed by a period
-                and a lowercase word is an ordinal, following Turkish spelling
-                (``"3. taksit"`` is read ``"üçüncü taksit"``). normalizer-tr does
-                not assume this on its own: without the hint ``"3."`` is left as
-                written (``"preserve"``) or read as a cardinal (``"fallback"``).
-                Off by default because it is an assumption made outside
-                normalizer-tr; the hints used are listed in the report.
+                preferred interpretation. Passed to normalizer-tr as its
+                ``ambiguity_policy``; this package makes no readings of its own.
+                See :data:`AmbiguityPolicy`.
             on_report: Optional sync or async callable that receives a
                 :class:`NormalizationReport` for every text the transform
                 normalizes. Use it to log, count or alert on diagnostics.
@@ -195,7 +181,6 @@ class TurkishTextNormalizer:
             normalizer: A ``normalizer_tr.Normalizer`` to use. Defaults to a new one.
         """
         self._policy = self._validate_policy(policy)
-        self._hint_ordinals = hint_ordinals
         self._on_report = on_report
         self._log_diagnostics = log_diagnostics
         self._deadline_ms = deadline_ms
@@ -275,27 +260,10 @@ class TurkishTextNormalizer:
             The normalization report. On error, ``output_text`` is ``text``.
         """
         start = time.perf_counter()
-        hints = _ordinal_hints(text) if self._hint_ordinals else ()
         try:
-            try:
-                result = self._normalizer.normalize(
-                    text,
-                    ambiguity_policy=self._policy,
-                    hints=hints,
-                    deadline_ms=self._deadline_ms,
-                )
-            except NormalizationError as e:
-                # Keep only the hints normalizer-tr accepts; a rejected hint
-                # should cost its reading, not the whole sentence.
-                if not hints or e.code != "invalid_hint":
-                    raise
-                hints = tuple(h for h in hints if self._accepts_hint(text, h))
-                result = self._normalizer.normalize(
-                    text,
-                    ambiguity_policy=self._policy,
-                    hints=hints,
-                    deadline_ms=self._deadline_ms,
-                )
+            result = self._normalizer.normalize(
+                text, ambiguity_policy=self._policy, deadline_ms=self._deadline_ms
+            )
         except NormalizationError as e:
             return NormalizationReport(
                 input_text=text,
@@ -305,7 +273,6 @@ class TurkishTextNormalizer:
                 complete=False,
                 issues=e.issues,
                 error=e,
-                hints=hints,
                 elapsed_ms=(time.perf_counter() - start) * 1000,
             )
         return NormalizationReport(
@@ -316,7 +283,6 @@ class TurkishTextNormalizer:
             complete=result.complete,
             issues=result.issues,
             fallbacks=result.fallbacks,
-            hints=hints,
             elapsed_ms=(time.perf_counter() - start) * 1000,
         )
 
@@ -325,13 +291,6 @@ class TurkishTextNormalizer:
         if policy not in _POLICIES:
             raise ValueError(f"policy must be one of {_POLICIES}, not {policy!r}")
         return policy
-
-    def _accepts_hint(self, text: str, hint: Hint) -> bool:
-        try:
-            self._normalizer.normalize(text, ambiguity_policy="fallback", hints=(hint,))
-        except NormalizationError as e:
-            return e.code != "invalid_hint"
-        return True
 
     def _log(self, report: NormalizationReport) -> None:
         if report.error is not None:
@@ -349,12 +308,3 @@ class TurkishTextNormalizer:
                 await result
         except Exception as e:
             logger.error(f"{self}: on_report callback failed: {e}")
-
-
-def _ordinal_hints(text: str) -> tuple[Hint, ...]:
-    """Build ordinal hints, at UTF-8 byte offsets, for the ordinals in ``text``."""
-    hints = []
-    for match in _ORDINAL.finditer(text):
-        start = len(text[: match.start()].encode("utf-8"))
-        hints.append(Hint(start, start + len(match.group().encode("utf-8")), "ordinal"))
-    return tuple(hints)

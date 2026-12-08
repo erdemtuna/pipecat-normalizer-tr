@@ -91,8 +91,6 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
 
     normalizer = TurkishTextNormalizer(
         policy=os.getenv("NORMALIZER_POLICY") or "preserve",  # or "fallback"
-        # Read "3. taksit" as "üçüncü taksit", following Turkish spelling.
-        hint_ordinals=True,
         on_report=log_unresolved,
     )
 

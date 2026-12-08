@@ -82,20 +82,17 @@ async def compare_formatters():
         "VoiceFormatter(expand_numbers=True)": VoiceFormatter(expand_numbers=True),
         'TurkishTextNormalizer(policy="preserve")': TurkishTextNormalizer(),
         'TurkishTextNormalizer(policy="fallback")': TurkishTextNormalizer(policy="fallback"),
-        'TurkishTextNormalizer(policy="fallback", hint_ordinals=True)': TurkishTextNormalizer(
-            policy="fallback", hint_ordinals=True
-        ),
     }
     for sample in SAMPLES:
         print(f"{sample}")
         for name, transform in transforms.items():
-            print(f"  {name:60} {await transform(sample, 'sentence')}")
+            print(f"  {name:42} {await transform(sample, 'sentence')}")
         print()
 
 
 async def stream_through_pipeline():
     print("Part 2: a streamed reply in a Pipecat pipeline\n")
-    normalizer = TurkishTextNormalizer(policy="fallback", hint_ordinals=True)
+    normalizer = TurkishTextNormalizer(policy="fallback")
     tts = PrintingTTSService(text_transforms=[("*", normalizer)])
     pipeline = Pipeline([LLMTextProcessor(text_aggregator=TurkishSentenceAggregator()), tts])
     worker = PipelineWorker(pipeline)

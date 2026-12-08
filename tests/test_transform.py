@@ -1,5 +1,6 @@
 import pytest
 from loguru import logger
+from normalizer_tr import Normalizer
 
 from pipecat_normalizer_tr import NormalizationReport, TurkishTextNormalizer
 
@@ -163,44 +164,17 @@ def test_normalize_returns_report_without_gating():
 
 @pytest.mark.parametrize("policy", ["preserve", "fallback"])
 @pytest.mark.parametrize(
-    ("text", "expected"),
-    [
-        ("Lütfen 3. taksiti ödeyin.", "Lütfen üçüncü taksiti ödeyin."),
-        ("1. sınıf ve 21. yüzyıl.", "birinci sınıf ve yirmi birinci yüzyıl."),
-        ("Bakiye 2.500 TL. Sonra öde.", "Bakiye iki bin beş yüz Türk lirası. Sonra öde."),
-    ],
-)
-async def test_hint_ordinals_reads_ordinals(policy, text, expected):
-    normalizer = TurkishTextNormalizer(policy=policy, hint_ordinals=True)
-
-    assert await normalizer(text, "sentence") == expected
-
-
-@pytest.mark.parametrize(
     "text",
     [
-        "Son ödeme 05.03.2026. sonra",  # a date, not an ordinal
-        "Toplam 2.500. madde",  # a grouped number
-        "Maddeler 1-3. bölümde",  # a range
-        "Sıra 2. Peki?",  # an uppercase word follows
+        "Lütfen 3. taksiti ödeyin.",
+        "TC kimlik 12345678901.",
+        "Bugün 15 Mart 2026, saat 14:30.",
+        "XIV. yüzyılda yazıldı.",
     ],
 )
-def test_hint_ordinals_does_not_hint_non_ordinals(text):
-    report = TurkishTextNormalizer(hint_ordinals=True).normalize(text)
+async def test_output_is_exactly_what_normalizer_tr_returns(policy, text):
+    # The adapter adds no readings or hints of its own: what the TTS gets is
+    # normalizer-tr's output for the same text and policy.
+    expected = Normalizer().normalize(text, ambiguity_policy=policy).normalized_text
 
-    assert report.hints == ()
-
-
-def test_hint_ordinals_records_hint_spans():
-    report = TurkishTextNormalizer(hint_ordinals=True).normalize("Çağrı 3. sırada.")
-
-    assert [report.span_text(h.start_byte, h.end_byte) for h in report.hints] == ["3."]
-
-
-def test_hint_rejected_by_normalizer_tr_is_dropped_alone():
-    # normalizer-tr rejects an ordinal hint on "%3."; the other hint still applies.
-    report = TurkishTextNormalizer(hint_ordinals=True).normalize("Faiz %3. dilimde, 1. taksit.")
-
-    assert report.error is None
-    assert [report.span_text(h.start_byte, h.end_byte) for h in report.hints] == ["1."]
-    assert "birinci taksit" in report.output_text
+    assert await TurkishTextNormalizer(policy=policy)(text, "sentence") == expected
