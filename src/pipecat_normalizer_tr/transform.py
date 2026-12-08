@@ -11,12 +11,14 @@
 service so numbers, amounts, dates, times, units and symbols are spelled out in
 Turkish before the text reaches the synthesizer::
 
-    tts = CartesiaTTSService(
+    tts = PiperHttpTTSService(
         ...,
         text_transforms=[("*", TurkishTextNormalizer())],
     )
 
 Normalization is done by `normalizer-tr <https://github.com/erdemtuna/normalizer-tr>`_.
+It is meant for TTS engines without Turkish text normalization of their own; engines
+that normalize text themselves usually do not need it.
 """
 
 from __future__ import annotations
@@ -143,7 +145,7 @@ class TurkishTextNormalizer:
     Example::
 
         normalizer = TurkishTextNormalizer(policy="fallback")
-        tts = CartesiaTTSService(..., text_transforms=[("*", normalizer)])
+        tts = PiperHttpTTSService(..., text_transforms=[("*", normalizer)])
     """
 
     def __init__(

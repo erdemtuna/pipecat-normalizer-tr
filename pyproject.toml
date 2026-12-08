@@ -39,7 +39,8 @@ dev = [
     "ruff>=0.6",
 ]
 examples = [
-    "pipecat-ai[cartesia,deepgram,openai,runner,silero,webrtc]",
+    "pipecat-ai[deepgram,openai,piper,runner,silero,webrtc]",
+    "piper-tts[http]",
     "python-dotenv",
 ]
 

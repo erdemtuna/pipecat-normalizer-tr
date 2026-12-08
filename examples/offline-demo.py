@@ -6,8 +6,8 @@
 
 """See what a TTS service would receive, with no API keys or audio devices.
 
-Part 1 compares Pipecat's ``VoiceFormatter`` (English-only, pipecat-ai/pipecat#7265)
-with ``TurkishTextNormalizer`` in both policies.
+Part 1 shows what a TTS service receives: the text as written (Pipecat's default,
+with no text transforms) and the text after ``TurkishTextNormalizer`` with each policy.
 
 Part 2 runs a real Pipecat pipeline: a reply is streamed token by token, as an LLM
 would stream it, through ``LLMTextProcessor`` with ``TurkishSentenceAggregator``
@@ -35,7 +35,6 @@ from pipecat.pipeline.worker import PipelineWorker
 from pipecat.processors.aggregators.llm_text_processor import LLMTextProcessor
 from pipecat.services.settings import TTSSettings
 from pipecat.services.tts_service import TTSService
-from pipecat.utils.text.transforms import VoiceFormatter
 from pipecat.workers.runner import WorkerRunner
 
 from pipecat_normalizer_tr import TurkishSentenceAggregator, TurkishTextNormalizer
@@ -76,10 +75,14 @@ class PrintingTTSService(TTSService):
         )
 
 
+async def as_written(text: str, text_type: str) -> str:
+    return text
+
+
 async def compare_formatters():
-    print("Part 1: what each transform sends to the TTS\n")
+    print("Part 1: what the TTS receives\n")
     transforms = {
-        "VoiceFormatter(expand_numbers=True)": VoiceFormatter(expand_numbers=True),
+        "as written (no transform)": as_written,
         'TurkishTextNormalizer(policy="preserve")': TurkishTextNormalizer(),
         'TurkishTextNormalizer(policy="fallback")': TurkishTextNormalizer(policy="fallback"),
     }

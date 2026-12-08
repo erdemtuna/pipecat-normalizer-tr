@@ -5,9 +5,8 @@ from normalizer_tr import Normalizer
 from pipecat_normalizer_tr import NormalizationReport, TurkishTextNormalizer
 
 
-async def test_issue_7265_amount_is_read_in_turkish():
-    # pipecat-ai/pipecat#7265: VoiceFormatter(expand_numbers=True) reads this as
-    # "Bakiye two point five zero zero T L."
+async def test_turkish_amount_with_grouping_period_is_read_in_turkish():
+    # In Turkish the period groups thousands: 2.500 is two thousand five hundred.
     normalizer = TurkishTextNormalizer()
 
     assert await normalizer("Bakiye 2.500 TL.", "sentence") == (

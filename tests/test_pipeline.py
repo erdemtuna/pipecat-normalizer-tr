@@ -73,7 +73,7 @@ def spoken_text_frames(frames) -> str:
     )
 
 
-async def test_issue_7265_example_in_tts_pipeline():
+async def test_tts_speaks_turkish_amount_and_context_keeps_digits():
     tts = RecordingTTSService(text_transforms=[("*", TurkishTextNormalizer())])
 
     down, _ = await run_test(tts, frames_to_send=llm_response("Bakiye 2.500 TL."))

@@ -21,8 +21,10 @@ All notable changes to this project are documented here. The format follows
   `normalize_tokens=True`; normalizer-tr errors send the text unchanged instead
   of silencing the turn.
 - `TurkishSentenceAggregator`, a sentence aggregator for `LLMTextProcessor`
-  that does not split a sentence after a Turkish ordinal on Pipecat 1.12–1.17.
-- Examples: `offline-demo.py` (no API keys) and `voice-agent-turkish.py`.
+  that does not split a sentence after a Turkish ordinal on Pipecat 1.12–1.17
+  (Pipecat 1.18.0 handles this itself when the TTS language is Turkish).
+- Examples: `offline-demo.py` (no API keys) and `voice-agent-turkish.py`
+  (Deepgram, OpenAI and a local Piper voice).
 - Tested with Pipecat 1.12.0, 1.17.0 and 1.18.0 and normalizer-tr 0.8.2.
 
 [Unreleased]: https://github.com/erdemtuna/pipecat-normalizer-tr/compare/v0.1.0...HEAD

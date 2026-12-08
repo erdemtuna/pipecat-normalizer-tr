@@ -12,9 +12,9 @@ splitter that treats that period as the end of a sentence sends ``"... 3."`` and
 ``"taksit ..."`` to the TTS separately: the voice pauses in the middle of the
 phrase and neither the TTS nor a text transform sees the ordinal as a whole.
 
-Pipecat 1.18.0 fixed this for TTS services whose language is Turkish (sentencex
-1.0.37). :class:`TurkishSentenceAggregator` gives the same result on earlier
-Pipecat versions, and wherever text is aggregated with another language's rules.
+Pipecat 1.18.0 handles this upstream (sentencex 1.0.37): with the TTS language set
+to Turkish, ``"3. taksit"`` stays in one sentence. :class:`TurkishSentenceAggregator`
+is for Pipecat 1.12–1.17, or for text aggregated with another language's rules.
 """
 
 from __future__ import annotations
