@@ -1,6 +1,6 @@
 [project]
 name = "pipecat-normalizer-tr"
-version = "0.1.1"
+version = "0.2.0"
 description = "Turkish text normalization for Pipecat voice agents: spells out numbers, amounts, dates and units before TTS, with normalizer-tr's preserve, fallback and reject policies."
 readme = "README.md"
 license = "Apache-2.0"
