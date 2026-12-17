@@ -8,7 +8,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [0.1.1] - Unreleased
 
-Documentation only. The package code and its behavior are unchanged.
+Adds the `reject` policy. The `preserve` and `fallback` policies and the default
+are unchanged.
+
+### Added
+
+- `policy="reject"`, passed to normalizer-tr as its `reject` policy, in the
+  constructor and the runtime `policy` setter. A sentence with an unresolved
+  expression goes to the TTS as written and normalizer-tr's `unresolved` error is
+  reported in `report.error`, with the unresolved spans in `report.issues`;
+  other sentences are read exactly as under `preserve`. The offline demo shows
+  all three policies.
 
 ### Changed
 
@@ -17,6 +27,9 @@ Documentation only. The package code and its behavior are unchanged.
   `docs/usage.md`, `docs/policies.md`, `docs/streaming.md` and
   `docs/compatibility.md`, plus `examples/README.md` and `CONTRIBUTING.md`.
 - The sdist includes the new guides.
+- `docs/compatibility.md` explains why Python 3.15 is not supported yet:
+  pipecat-ai depends on onnxruntime, which has no CPython 3.15 wheels
+  ([microsoft/onnxruntime#33271](https://github.com/microsoft/onnxruntime/issues/33271)).
 
 ## [0.1.0] - 2026-12-17
 

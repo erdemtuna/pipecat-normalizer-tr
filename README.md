@@ -64,12 +64,14 @@ need it.
 |---|---|
 | `"preserve"` (default) | Stays as written for the TTS, and is reported in `report.issues`. |
 | `"fallback"` | Is read with normalizer-tr's preferred interpretation, and is reported in `report.fallbacks`. |
+| `"reject"` | Makes the whole sentence go to the TTS as written, and is reported as an `unresolved` error in `report.error`. |
 
-`Son ödeme 05.03.2026.` stays as written under `preserve` and becomes
-`Son ödeme beş Mart iki bin yirmi altı.` under `fallback`. The transform
-returns normalizer-tr's output unchanged and adds no readings of its own. If
-normalizer-tr reports an error, the text goes to the TTS unchanged, so a turn
-never goes silent.
+`Son ödeme 05.03.2026.` stays as written under `preserve` and `reject`, and
+becomes `Son ödeme beş Mart iki bin yirmi altı.` under `fallback`. Sentences
+without such an expression are read the same way under all three. The
+transform returns normalizer-tr's output unchanged and adds no readings of its
+own. It never raises into Pipecat: on any normalizer-tr error the text goes to
+the TTS unchanged, so a turn never goes silent.
 
 ## Documentation
 

@@ -86,6 +86,7 @@ async def compare_formatters():
         "as written (no transform)": as_written,
         'TurkishTextNormalizer(policy="preserve")': TurkishTextNormalizer(),
         'TurkishTextNormalizer(policy="fallback")': TurkishTextNormalizer(policy="fallback"),
+        'TurkishTextNormalizer(policy="reject")': TurkishTextNormalizer(policy="reject"),
     }
     for sample in SAMPLES:
         print(f"{sample}")
