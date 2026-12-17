@@ -1,6 +1,6 @@
 import pytest
 from loguru import logger
-from normalizer_tr import Normalizer
+from normalizer_tr import NormalizationError, Normalizer
 
 from pipecat_normalizer_tr import NormalizationReport, TurkishTextNormalizer
 
@@ -72,10 +72,46 @@ async def test_policy_can_change_at_runtime():
 
 def test_invalid_policy_is_rejected():
     with pytest.raises(ValueError):
-        TurkishTextNormalizer(policy="reject")  # type: ignore[arg-type]
+        TurkishTextNormalizer(policy="strict")  # type: ignore[arg-type]
     normalizer = TurkishTextNormalizer()
     with pytest.raises(ValueError):
         normalizer.policy = "guess"  # type: ignore[assignment]
+
+
+async def test_reject_sends_ambiguous_sentence_unchanged_and_reports_the_error():
+    reports: list[NormalizationReport] = []
+    normalizer = TurkishTextNormalizer(policy="reject", on_report=reports.append)
+    text = "Son ödeme 05.03.2026."
+
+    assert await normalizer(text, "sentence") == text
+    (report,) = reports
+    assert report.policy == "reject"
+    assert not report.complete
+    assert report.error is not None
+    with pytest.raises(NormalizationError) as expected:
+        Normalizer().normalize(text, ambiguity_policy="reject")
+    assert report.error.code == expected.value.code == "unresolved"
+    assert [report.span_text(i.start_byte, i.end_byte) for i in report.issues] == ["05.03.2026"]
+
+
+@pytest.mark.parametrize(
+    "text", ["Bakiye 2.500 TL.", "Lütfen 3. taksiti ödeyin.", "Saat 14:30'da 5 km koşu."]
+)
+async def test_reject_reads_unambiguous_sentence_like_preserve(text):
+    rejecting = TurkishTextNormalizer(policy="reject")
+    preserving = TurkishTextNormalizer(policy="preserve")
+
+    assert await rejecting(text, "sentence") == await preserving(text, "sentence")
+    assert rejecting.normalize(text).error is None
+
+
+async def test_policy_can_be_set_to_reject_at_runtime():
+    normalizer = TurkishTextNormalizer()
+
+    normalizer.policy = "reject"
+
+    assert normalizer.policy == "reject"
+    assert normalizer.normalize("Son ödeme 05.03.2026.").error is not None
 
 
 async def test_tokens_pass_through_with_a_single_warning():
@@ -161,7 +197,7 @@ def test_normalize_returns_report_without_gating():
     assert normalizer.normalizer_id.startswith("normalizer-tr/")
 
 
-@pytest.mark.parametrize("policy", ["preserve", "fallback"])
+@pytest.mark.parametrize("policy", ["preserve", "fallback", "reject"])
 @pytest.mark.parametrize(
     "text",
     [

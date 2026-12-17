@@ -64,7 +64,7 @@ pipeline = Pipeline(
 
 | Parameter | Default | Description |
 |---|---|---|
-| `policy` | `"preserve"` | `"preserve"` or `"fallback"`; see [Policies and diagnostics](https://github.com/erdemtuna/pipecat-normalizer-tr/blob/main/docs/policies.md). Settable at runtime. |
+| `policy` | `"preserve"` | `"preserve"`, `"fallback"` or `"reject"`; see [Policies and diagnostics](https://github.com/erdemtuna/pipecat-normalizer-tr/blob/main/docs/policies.md). Settable at runtime. |
 | `on_report` | `None` | Sync or async callable receiving each `NormalizationReport`. |
 | `log_diagnostics` | `True` | Log issues and fallbacks at DEBUG level and errors at WARNING level with loguru. |
 | `deadline_ms` | `None` | Time limit per normalization, 1–60000 ms. |

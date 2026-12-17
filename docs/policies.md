@@ -13,23 +13,31 @@ normalizer-tr's `ambiguity_policy`:
 
 | `policy` | Unresolved expression | Reported as |
 |---|---|---|
-| `"preserve"` (default) | Left as written; the TTS engine reads it its own way. | `report.issues` |
+| `"preserve"` (default) | Left as written; the rest of the sentence is normalized. | `report.issues` |
 | `"fallback"` | Read with normalizer-tr's preferred interpretation. | `report.fallbacks` |
+| `"reject"` | The whole sentence goes to the TTS as written. | `report.error` (`code="unresolved"`), with the spans in `report.issues` |
 
-| Input | `"preserve"` | `"fallback"` |
-|---|---|---|
-| `Son ödeme 05.03.2026.` | `Son ödeme 05.03.2026.` | `Son ödeme beş Mart iki bin yirmi altı.` |
-| `**Not** 5 km` | `**Not** beş kilometre` | `yıldız yıldız Not yıldız yıldız beş kilometre` |
+| Input | `"preserve"` | `"fallback"` | `"reject"` |
+|---|---|---|---|
+| `Son ödeme 05.03.2026.` | `Son ödeme 05.03.2026.` | `Son ödeme beş Mart iki bin yirmi altı.` | `Son ödeme 05.03.2026.` (error reported) |
+| `**Not** 5 km` | `**Not** beş kilometre` | `yıldız yıldız Not yıldız yıldız beş kilometre` | `**Not** beş kilometre` |
+| `Bakiye 2.500 TL.` | `Bakiye iki bin beş yüz Türk lirası.` | `Bakiye iki bin beş yüz Türk lirası.` | `Bakiye iki bin beş yüz Türk lirası.` |
 
 Unambiguous expressions (`2.500 TL`, `%50`, `5 km`, `14:30`, `3. taksiti`,
-`05.03.2026` after *tarihi*) are read the same way under both policies.
-`preserve` suits TTS engines that read digits reasonably on their own;
-`fallback` suits engines that read raw digits poorly. Change the policy at
-runtime with `normalizer.policy = "fallback"`.
+`05.03.2026` after *tarihi*) are read the same way under all three policies.
+Change the policy at runtime with `normalizer.policy = "fallback"`.
 
-`reject`, normalizer-tr's third policy, is not offered: Pipecat drops a turn's
-audio when a text transform raises, and a silent bot is worse than a digit read
-by the TTS.
+Which policy fits:
+
+- **`preserve`** suits TTS engines that read digits reasonably on their own:
+  everything clear is spelled out, and the TTS reads the rest its own way.
+- **`fallback`** suits engines that read raw digits poorly: every expression is
+  spelled out, and the assumptions are reported.
+- **`reject`** suits pipelines that treat a sentence as either fully normalized
+  or left as written, with no partly normalized sentences. Count or log the
+  rejected sentences through `on_report`. The voice still speaks: the
+  transform never raises into Pipecat, so a rejected sentence goes to the TTS
+  as written, numbers and all.
 
 ## Readings come from normalizer-tr
 
@@ -94,11 +102,12 @@ or callbacks.
 
 ## Failure behavior
 
-The transform never silences a turn. If normalizer-tr rejects the input, the
-text goes to the TTS unchanged and the error is logged and reported in
-`report.error`. Errors include control characters (`invalid_input`), input over
-normalizer-tr's 32 KiB limit (`limit_exceeded`) and a `deadline_ms` overrun
-(`deadline_exceeded`).
+The transform never raises into Pipecat, so a turn never goes silent. If
+normalizer-tr reports an error, the text goes to the TTS unchanged and the error
+is logged at WARNING level and reported in `report.error`. Errors include an
+unresolved expression under `reject` (`unresolved`), control characters
+(`invalid_input`), input over normalizer-tr's 32 KiB limit (`limit_exceeded`)
+and a `deadline_ms` overrun (`deadline_exceeded`).
 
 The transform also passes text through unchanged, without calling
 normalizer-tr, when it is disabled, when the text is only whitespace, and for

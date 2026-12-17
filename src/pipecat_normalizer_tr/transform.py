@@ -32,15 +32,17 @@ from typing import Literal
 from loguru import logger
 from normalizer_tr import FallbackDiagnostic, Issue, NormalizationError, Normalizer
 
-AmbiguityPolicy = Literal["preserve", "fallback"]
+AmbiguityPolicy = Literal["preserve", "fallback", "reject"]
 """How :class:`TurkishTextNormalizer` treats expressions it cannot resolve with certainty.
 
 - ``"preserve"``: leave the expression as written and report it as an issue.
 - ``"fallback"``: read it with normalizer-tr's preferred interpretation and report
   the assumption as a fallback diagnostic.
+- ``"reject"``: normalizer-tr reports an ``unresolved`` error for the whole text;
+  the transform then sends the text unchanged and reports the error.
 """
 
-_POLICIES: tuple[str, ...] = ("preserve", "fallback")
+_POLICIES: tuple[str, ...] = ("preserve", "fallback", "reject")
 
 ReportCallback = Callable[["NormalizationReport"], Awaitable[None] | None]
 """A sync or async callable that receives every :class:`NormalizationReport`."""
@@ -63,7 +65,8 @@ class NormalizationReport:
         complete: Whether normalizer-tr reported every expression as resolved
             (its ``complete`` flag). ``False`` when an error occurred.
         issues: Expressions left as written (``"preserve"`` policy), or the issues
-            attached to an error.
+            attached to an error (for example the unresolved spans under
+            ``"reject"``).
         fallbacks: Assumptions made by the ``"fallback"`` policy.
         error: The normalizer-tr error, if normalization failed. The transform then
             returns the input unchanged.
@@ -131,9 +134,9 @@ class TurkishTextNormalizer:
     Turns written forms into the words a Turkish speaker would say, for example
     ``"Bakiye 2.500 TL."`` into ``"Bakiye iki bin beş yüz Türk lirası."``.
 
-    The transform never makes a turn silent: if normalizer-tr reports an error,
-    the text is passed on unchanged and the error is logged and reported.
-    (Pipecat drops a turn's audio when a text transform raises.)
+    The transform never raises into Pipecat: if normalizer-tr reports an error,
+    including an ``unresolved`` error under the ``"reject"`` policy, the text is
+    passed on unchanged and the error is logged and reported.
 
     Token streaming: with ``TextAggregationMode.TOKEN`` a transform sees single
     LLM tokens, so ``"2.500"`` may arrive as ``"2"``, ``"."`` and ``"500"`` and
@@ -165,9 +168,10 @@ class TurkishTextNormalizer:
             policy: How to treat expressions normalizer-tr cannot resolve with
                 certainty. ``"preserve"`` (default) leaves them as written, for
                 the TTS to read; ``"fallback"`` reads them with normalizer-tr's
-                preferred interpretation. Passed to normalizer-tr as its
-                ``ambiguity_policy``; this package makes no readings of its own.
-                See :data:`AmbiguityPolicy`.
+                preferred interpretation; ``"reject"`` sends the whole text
+                unchanged and reports normalizer-tr's ``unresolved`` error.
+                Passed to normalizer-tr as its ``ambiguity_policy``; this
+                package makes no readings of its own. See :data:`AmbiguityPolicy`.
             on_report: Optional sync or async callable that receives a
                 :class:`NormalizationReport` for every text the transform
                 normalizes. Use it to log, count or alert on diagnostics.
