@@ -1,0 +1,96 @@
+[project]
+name = "pipecat-normalizer-tr"
+version = "0.1.0"
+description = "Turkish text normalization for Pipecat TTS pipelines, powered by normalizer-tr"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Erdem Tuna" }]
+requires-python = ">=3.11, <3.15"
+keywords = [
+    "pipecat",
+    "turkish",
+    "tts",
+    "text-to-speech",
+    "text-normalization",
+    "speech-synthesis",
+    "voice-agent",
+    "voice-agents",
+    "voice-ai",
+    "conversational-ai",
+    "normalizer-tr",
+    "turkce",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Natural Language :: Turkish",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Communications",
+    "Topic :: Multimedia :: Sound/Audio :: Speech",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Text Processing :: Linguistic",
+    "Typing :: Typed",
+]
+dependencies = [
+    "pipecat-ai>=1.12.0,<2",
+    "normalizer-tr>=0.11,<0.12",
+]
+
+[project.urls]
+Homepage = "https://github.com/erdemtuna/pipecat-normalizer-tr"
+Documentation = "https://github.com/erdemtuna/pipecat-normalizer-tr#readme"
+Source = "https://github.com/erdemtuna/pipecat-normalizer-tr"
+Issues = "https://github.com/erdemtuna/pipecat-normalizer-tr/issues"
+Changelog = "https://github.com/erdemtuna/pipecat-normalizer-tr/blob/main/CHANGELOG.md"
+"normalizer-tr" = "https://github.com/erdemtuna/normalizer-tr"
+Pipecat = "https://github.com/pipecat-ai/pipecat"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.6",
+]
+examples = [
+    "pipecat-ai[deepgram,openai,piper,runner,silero,webrtc]",
+    "piper-tts[http]",
+    "python-dotenv",
+]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pipecat_normalizer_tr"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "examples", "README.md", "CHANGELOG.md", "LICENSE"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "D"]
+ignore = ["D105", "D107"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D"]
+"examples/**" = ["D"]
