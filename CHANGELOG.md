@@ -6,7 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-First release, planned as 0.1.0.
+## [0.1.0] - 2026-12-17
+
+First release.
 
 ### Added
 
@@ -30,4 +32,5 @@ First release, planned as 0.1.0.
   and the text then goes to the TTS unchanged.
 - Tested with Pipecat 1.12.0 and 1.18.0 on Python 3.11–3.14, Ubuntu and Windows.
 
-[Unreleased]: https://github.com/erdemtuna/pipecat-normalizer-tr/commits/main
+[Unreleased]: https://github.com/erdemtuna/pipecat-normalizer-tr/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/erdemtuna/pipecat-normalizer-tr/releases/tag/v0.1.0
