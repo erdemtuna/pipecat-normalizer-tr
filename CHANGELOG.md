@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - Unreleased
+
+Documentation only. The package code and its behavior are unchanged.
+
+### Changed
+
+- The README is now a short landing page: what the package does, install, a
+  minimal example and a documentation index. The detail moved into guides:
+  `docs/usage.md`, `docs/policies.md`, `docs/streaming.md` and
+  `docs/compatibility.md`, plus `examples/README.md` and `CONTRIBUTING.md`.
+- The sdist includes the new guides.
+
 ## [0.1.0] - 2026-12-17
 
 First release.
@@ -32,5 +44,6 @@ First release.
   and the text then goes to the TTS unchanged.
 - Tested with Pipecat 1.12.0 and 1.18.0 on Python 3.11–3.14, Ubuntu and Windows.
 
-[Unreleased]: https://github.com/erdemtuna/pipecat-normalizer-tr/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/erdemtuna/pipecat-normalizer-tr/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/erdemtuna/pipecat-normalizer-tr/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/erdemtuna/pipecat-normalizer-tr/releases/tag/v0.1.0
