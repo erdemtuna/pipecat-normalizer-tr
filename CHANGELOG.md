@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-12-08
+First release, planned as 0.1.0.
 
 ### Added
 
@@ -25,7 +25,9 @@ All notable changes to this project are documented here. The format follows
   (Pipecat 1.18.0 handles this itself when the TTS language is Turkish).
 - Examples: `offline-demo.py` (no API keys) and `voice-agent-turkish.py`
   (Deepgram, OpenAI and a local Piper voice).
-- Tested with Pipecat 1.12.0, 1.17.0 and 1.18.0 and normalizer-tr 0.8.2.
+- Requires normalizer-tr 0.11 (`>=0.11,<0.12`). normalizer-tr changes readings
+  only in minor releases; a deadline overrun is its `deadline_exceeded` error,
+  and the text then goes to the TTS unchanged.
+- Tested with Pipecat 1.12.0 and 1.18.0 on Python 3.11–3.14, Ubuntu and Windows.
 
-[Unreleased]: https://github.com/erdemtuna/pipecat-normalizer-tr/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/erdemtuna/pipecat-normalizer-tr/releases/tag/v0.1.0
+[Unreleased]: https://github.com/erdemtuna/pipecat-normalizer-tr/commits/main

@@ -7,30 +7,51 @@ license = "Apache-2.0"
 license-files = ["LICENSE"]
 authors = [{ name = "Erdem Tuna" }]
 requires-python = ">=3.11, <3.15"
-keywords = ["pipecat", "tts", "text-normalization", "turkish", "voice-agent", "normalizer-tr"]
+keywords = [
+    "pipecat",
+    "turkish",
+    "tts",
+    "text-to-speech",
+    "text-normalization",
+    "speech-synthesis",
+    "voice-agent",
+    "voice-agents",
+    "voice-ai",
+    "conversational-ai",
+    "normalizer-tr",
+    "turkce",
+]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
     "Natural Language :: Turkish",
+    "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Topic :: Communications",
     "Topic :: Multimedia :: Sound/Audio :: Speech",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Software Development :: Libraries :: Python Modules",
     "Topic :: Text Processing :: Linguistic",
     "Typing :: Typed",
 ]
 dependencies = [
     "pipecat-ai>=1.12.0,<2",
-    "normalizer-tr>=0.8.2,<0.9",
+    "normalizer-tr>=0.11,<0.12",
 ]
 
 [project.urls]
 Homepage = "https://github.com/erdemtuna/pipecat-normalizer-tr"
+Documentation = "https://github.com/erdemtuna/pipecat-normalizer-tr#readme"
+Source = "https://github.com/erdemtuna/pipecat-normalizer-tr"
 Issues = "https://github.com/erdemtuna/pipecat-normalizer-tr/issues"
 Changelog = "https://github.com/erdemtuna/pipecat-normalizer-tr/blob/main/CHANGELOG.md"
 "normalizer-tr" = "https://github.com/erdemtuna/normalizer-tr"
+Pipecat = "https://github.com/pipecat-ai/pipecat"
 
 [dependency-groups]
 dev = [

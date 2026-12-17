@@ -45,6 +45,7 @@ SAMPLES = [
     "Toplam 1.250,75 TL, %18 KDV dahil.",
     "Son ödeme tarihi 05.03.2026, saat 14:30.",
     "Lütfen 3. taksiti ödeyin.",
+    "Son ödeme 05.03.2026.",
 ]
 
 REPLY = (

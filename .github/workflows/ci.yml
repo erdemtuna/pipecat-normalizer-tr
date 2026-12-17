@@ -23,13 +23,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
-        python: ["3.12"]
-        pipecat: ["1.12.0", "1.17.0", "1.18.0"]
-        include:
-          - { os: ubuntu-latest, python: "3.11", pipecat: "1.18.0" }
-          - { os: ubuntu-latest, python: "3.14", pipecat: "1.18.0" }
-          - { os: windows-latest, python: "3.13", pipecat: "1.18.0" }
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.11", "3.12", "3.13", "3.14"]
+        # The minimum supported release and the latest release on PyPI.
+        pipecat: ["1.12.0", "1.18.0"]
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -48,3 +45,16 @@ jobs:
         run: uv run --no-sync python examples/offline-demo.py
         env:
           PYTHONUTF8: "1"
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv build
+      - run: uvx twine check --strict dist/*
+      - name: Install the wheel and import it
+        run: |
+          uv venv /tmp/wheel-check
+          uv pip install --python /tmp/wheel-check dist/*.whl
+          /tmp/wheel-check/bin/python -c "import pipecat_normalizer_tr as m; print(m.__version__)"

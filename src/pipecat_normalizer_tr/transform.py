@@ -175,7 +175,8 @@ class TurkishTextNormalizer:
             log_diagnostics: Log issues and fallbacks at DEBUG level and errors
                 at WARNING level with loguru, as Pipecat does.
             deadline_ms: Optional time limit for one normalization, 1 to 60000.
-                When it is exceeded the text is passed on unchanged.
+                When it is exceeded, normalizer-tr reports a ``deadline_exceeded``
+                error and the text is passed on unchanged.
             normalize_tokens: Also normalize text of type ``"token"``. Off by
                 default because tokens can split a number or a date.
             enabled: Whether the transform does anything. Can be toggled at
@@ -214,7 +215,7 @@ class TurkishTextNormalizer:
 
     @property
     def normalizer_id(self) -> str:
-        """The normalizer-tr build identifier, e.g. ``"normalizer-tr/0.8.2"``."""
+        """The normalizer-tr build identifier, e.g. ``"normalizer-tr/0.11.0"``."""
         return self._normalizer.normalizer_id
 
     async def __call__(self, text: str, text_type: str) -> str:

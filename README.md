@@ -16,8 +16,10 @@ By default Pipecat sends the LLM's text to the TTS service as written. Its optio
 | `5 km yürüyün.` | `beş kilometre yürüyün.` |
 | `Toplam 1.250,75 TL, %18 KDV dahil.` | `Toplam bin iki yüz elli Türk lirası yetmiş beş kuruş, yüzde on sekiz katma değer vergisi dahil.` |
 | `Son ödeme tarihi 05.03.2026, saat 14:30.` | `Son ödeme tarihi beş Mart iki bin yirmi altı, saat on dört otuz.` |
+| `Lütfen 3. taksiti ödeyin.` | `Lütfen üçüncü taksiti ödeyin.` |
+| `TC kimlik 12345678901.` | `te ce kimlik bir iki üç dört beş altı yedi sekiz dokuz sıfır bir.` |
 
-(Output of [`examples/offline-demo.py`](examples/offline-demo.py) with normalizer-tr 0.8.2.)
+(Output of [`examples/offline-demo.py`](https://github.com/erdemtuna/pipecat-normalizer-tr/blob/main/examples/offline-demo.py) with normalizer-tr 0.11.0.)
 
 Related: [pipecat-ai/pipecat#7265](https://github.com/pipecat-ai/pipecat/issues/7265) discusses making `VoiceFormatter`'s opt-in transforms language-aware for several languages.
 
@@ -34,16 +36,18 @@ You usually do not need it, and should not normalize twice, with engines that al
 ## Installation
 
 ```bash
+pip install pipecat-normalizer-tr
+```
+
+or, with uv:
+
+```bash
 uv add pipecat-normalizer-tr
 ```
 
-Until the package is on PyPI, install it from GitHub:
+It depends on `pipecat-ai>=1.12.0,<2` and `normalizer-tr>=0.11,<0.12` (prebuilt wheels for Python 3.11–3.14 on Linux x86_64, macOS and Windows). No API keys or network access are needed: normalization runs locally in normalizer-tr's Rust core, typically in well under a millisecond per sentence.
 
-```bash
-uv add "pipecat-normalizer-tr @ git+https://github.com/erdemtuna/pipecat-normalizer-tr"
-```
-
-It depends on `pipecat-ai>=1.12.0,<2` and `normalizer-tr>=0.8.2,<0.9` (prebuilt wheels for Python 3.11–3.14 on Linux x86_64, macOS and Windows). No API keys or network access are needed: normalization runs locally in normalizer-tr's Rust core, typically in well under a millisecond per sentence.
+normalizer-tr changes readings only in minor releases, so the dependency is pinned to one minor version. A new pipecat-normalizer-tr release moves to the next one after its behavior changes are reviewed. If you cache synthesized audio by input text, include the normalizer-tr version (`normalizer.normalizer_id`) in the cache key.
 
 ## Usage
 
@@ -109,21 +113,17 @@ normalizer-tr does not guess. When a written form has more than one reasonable r
 | Input | `"preserve"` | `"fallback"` |
 |---|---|---|
 | `Son ödeme 05.03.2026.` | `Son ödeme 05.03.2026.` | `Son ödeme beş Mart iki bin yirmi altı.` |
-| `Lütfen 3. taksiti ödeyin.` | `Lütfen 3. taksiti ödeyin.` | `Lütfen üç. taksiti ödeyin.` |
+| `**Not** 5 km` | `**Not** beş kilometre` | `yıldız yıldız Not yıldız yıldız beş kilometre` |
 
-Unambiguous expressions (`2.500 TL`, `%50`, `5 km`, `14:30`, `05.03.2026` after *tarihi*) are normalized the same way under both policies. `preserve` is the safe default when your TTS engine reads digits reasonably on its own; `fallback` is better for engines that read raw digits poorly. The policy can be changed at runtime with `normalizer.policy = "fallback"`.
+Unambiguous expressions (`2.500 TL`, `%50`, `5 km`, `14:30`, `3. taksiti`, `05.03.2026` after *tarihi*) are normalized the same way under both policies. `preserve` is the safe default when your TTS engine reads digits reasonably on its own; `fallback` is better for engines that read raw digits poorly. The policy can be changed at runtime with `normalizer.policy = "fallback"`.
 
 `reject`, normalizer-tr's third policy, is not offered: Pipecat drops a turn's audio when a text transform raises, and a silent bot is worse than a digit read by the TTS.
 
-### Known limitations of normalizer-tr
+### Readings come from normalizer-tr
 
-Readings come from normalizer-tr, and so do its gaps; this package does not patch them. With normalizer-tr 0.8.2:
+Readings come from normalizer-tr, and so do its gaps; this package does not patch them. With normalizer-tr 0.11, ordinals with a known noun (`3. taksiti`, `XIV. yüzyılda`) and identity numbers (`TC kimlik 12345678901`) are read as such. `fallback` still reads symbols it does not know by name, such as Markdown `**` (*yıldız yıldız*); strip Markdown first.
 
-- **Ordinals.** `3. taksit` (*üçüncü taksit*) is left as written by `preserve` and read as the cardinal `üç.` by `fallback`.
-- **Identity numbers.** An 11-digit TC kimlik number is read as one large cardinal by `fallback`.
-- **Literal fallback readings.** `fallback` reads symbols it does not know by name, such as Markdown `**` (*yıldız yıldız*); strip Markdown first.
-
-An independent benchmark ([tr-tts-norm-bench](https://github.com/dorukdumlu/tr-tts-norm-bench)) scored normalizer-tr 59/67 with `fallback` and 38/67 with the default, with ordinals and identity numbers as the weak spots. Report reading problems to [normalizer-tr](https://github.com/erdemtuna/normalizer-tr/issues); fixes there reach this package through the dependency.
+Report reading problems to [normalizer-tr](https://github.com/erdemtuna/normalizer-tr/issues); fixes there reach this package through the dependency.
 
 ### Diagnostics
 
@@ -149,7 +149,7 @@ With `log_diagnostics=True` (the default) issues and fallbacks are also logged a
 
 ### Failure behavior
 
-The transform never silences a turn. If normalizer-tr rejects the input (control characters, input over its 32 KiB limit, a `deadline_ms` overrun), the text goes to the TTS unchanged and the error is logged and reported in `report.error`. Whitespace-only text is passed through.
+The transform never silences a turn. If normalizer-tr rejects the input (control characters, input over its 32 KiB limit, a `deadline_ms` overrun reported as `deadline_exceeded`), the text goes to the TTS unchanged and the error is logged and reported in `report.error`. Whitespace-only text is passed through.
 
 ### Options
 
@@ -172,7 +172,7 @@ Pipecat calls a TTS text transform once per **aggregation**, not once per reply.
 
 **Ordinals** are the one case that needs attention, and only before Pipecat 1.18.0. Pipecat 1.18.0 (sentencex 1.0.37) no longer ends a sentence after a Turkish ordinal when the TTS language is Turkish, so on 1.18 with `Settings.language` set to Turkish you do not need the aggregator. In Pipecat 1.12–1.17 the sentence splitter ends a sentence at `3.` in `Lütfen 3. taksiti ödeyin.`, so the TTS receives `Lütfen 3.` and `taksiti ödeyin.` separately: the voice pauses mid-phrase and neither the normalizer nor the TTS sees the phrase whole. `TurkishSentenceAggregator` is for those versions, or for a TTS service whose language is not set to Turkish: when a sentence ends in a number (or Roman numeral) and a period and the next text starts with a lowercase letter, it joins the two. Anything else is split exactly as Pipecat splits it, with no added delay. Use it with `LLMTextProcessor` as shown above.
 
-The aggregator only decides where a sentence ends. It does not change the text or decide how `3.` is read; that stays with normalizer-tr (see [Known limitations](#known-limitations-of-normalizer-tr)) or the TTS. The join rule is a heuristic based on Turkish spelling; when it is wrong, the only effect is that two sentences reach the TTS together.
+The aggregator only decides where a sentence ends. It does not change the text or decide how `3.` is read; that stays with normalizer-tr (see [Readings come from normalizer-tr](#readings-come-from-normalizer-tr)) or the TTS. With normalizer-tr 0.11, an ordinal that reaches it in one sentence (`Lütfen 3. maddeyi okuyun.`) is read as an ordinal (*üçüncü maddeyi*); split after `3.`, it cannot be. The join rule is a heuristic based on Turkish spelling; when it is wrong, the only effect is that two sentences reach the TTS together.
 
 ## Combining with other transforms
 
@@ -183,13 +183,13 @@ The aggregator only decides where a sentence ends. It does not change the text o
 
 ## Examples
 
-- [`examples/offline-demo.py`](examples/offline-demo.py): no API keys or audio. Shows what the TTS receives as written and with both policies, then streams a reply token by token through `LLMTextProcessor` and a TTS service that prints what it would synthesize.
+- [`examples/offline-demo.py`](https://github.com/erdemtuna/pipecat-normalizer-tr/blob/main/examples/offline-demo.py): no API keys or audio. Shows what the TTS receives as written and with both policies, then streams a reply token by token through `LLMTextProcessor` and a TTS service that prints what it would synthesize.
 
   ```bash
   uv run examples/offline-demo.py
   ```
 
-- [`examples/voice-agent-turkish.py`](examples/voice-agent-turkish.py): a Turkish voice agent (Deepgram STT, OpenAI LLM, a local Piper voice for TTS) over Pipecat's SmallWebRTC transport. Start a Piper HTTP server with the Turkish voice first:
+- [`examples/voice-agent-turkish.py`](https://github.com/erdemtuna/pipecat-normalizer-tr/blob/main/examples/voice-agent-turkish.py): a Turkish voice agent (Deepgram STT, OpenAI LLM, a local Piper voice for TTS) over Pipecat's SmallWebRTC transport. Start a Piper HTTP server with the Turkish voice first:
 
   ```bash
   uv sync --group examples
@@ -210,8 +210,8 @@ The aggregator only decides where a sentence ends. It does not change the text o
 
 | | Versions |
 |---|---|
-| Pipecat | **Tested with Pipecat v1.18.0**, v1.17.0 and v1.12.0 (CI runs the test suite against each). Requires `>=1.12.0`, the first release where TTS sentence splitting follows `Settings.language`. |
-| normalizer-tr | 0.8.2 (`>=0.8.2,<0.9`) |
+| Pipecat | **Tested with Pipecat v1.18.0** (latest) and v1.12.0 (minimum) on Ubuntu and Windows; CI runs the test suite against each. Requires `>=1.12.0`, the first release where TTS sentence splitting follows `Settings.language`. |
+| normalizer-tr | 0.11 (`>=0.11,<0.12`) |
 | Python | 3.11–3.14 |
 
 ## Development
@@ -223,6 +223,8 @@ uv run ruff check . && uv run ruff format --check .
 ```
 
 The tests run the transform and aggregator on their own and inside real Pipecat pipelines (`LLMTextProcessor` → TTS service).
+
+Releases are published to PyPI by [`release.yml`](https://github.com/erdemtuna/pipecat-normalizer-tr/blob/main/.github/workflows/release.yml) with trusted publishing when a GitHub release tagged `v<version>` is published; the tag must match `version` in `pyproject.toml`.
 
 ## License
 
