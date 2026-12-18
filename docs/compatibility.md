@@ -2,7 +2,7 @@
 
 | | Versions |
 |---|---|
-| Pipecat | `>=1.12.0,<2`. CI tests 1.12.0 (the minimum) and 1.18.0 (the latest release). 1.12.0 is the first release where TTS sentence splitting follows `Settings.language`. |
+| Pipecat | `>=1.12.0,<2`. CI tests 1.12.0 (the minimum) and 1.19.0 (the latest release). 1.12.0 is the first release where TTS sentence splitting follows `Settings.language`. |
 | normalizer-tr | `>=0.11,<0.12` |
 | Python | 3.11–3.14. Python 3.15 is blocked upstream; see below. |
 | Platforms | Linux x86_64, macOS (x86_64 and arm64) and Windows, wherever normalizer-tr has prebuilt wheels. CI runs on Ubuntu and Windows. |
@@ -10,7 +10,7 @@
 ## Python 3.15
 
 normalizer-tr 0.11 ships CPython 3.15 wheels, but Pipecat cannot be installed on
-3.15 yet. pipecat-ai 1.12.0 and 1.18.0, the versions CI tests, depend on
+3.15 yet. pipecat-ai 1.12.0 and 1.19.0, the versions CI tests, depend on
 `onnxruntime>=1.24.3`,
 and no onnxruntime release has 3.15 wheels or an sdist: the latest, 1.32.0,
 ships `cp311`–`cp314` only. A CI run with 3.15 fails at dependency resolution
