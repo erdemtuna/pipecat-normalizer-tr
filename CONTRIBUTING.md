@@ -25,7 +25,7 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-CI runs the same checks, the tests against Pipecat 1.12.0 and 1.18.0 on Python
+CI runs the same checks, the tests against Pipecat 1.12.0 and 1.19.0 on Python
 3.11–3.14 on Ubuntu and Windows, the offline example, and a build with
 `twine check --strict`.
 

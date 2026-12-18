@@ -30,7 +30,7 @@ Community-maintained; not affiliated with Daily or the Pipecat team.
 pip install pipecat-normalizer-tr
 ```
 
-Requires Python 3.11–3.14, `pipecat-ai>=1.12.0,<2` and `normalizer-tr>=0.11,<0.12`.
+Requires Python 3.11–3.14, `pipecat-ai>=1.12.0,<2` and `normalizer-tr>=0.11,<0.12`. Tested with Pipecat v1.12.0 and v1.19.0.
 
 ## Use
 
